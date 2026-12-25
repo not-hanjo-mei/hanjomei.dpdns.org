@@ -583,6 +583,17 @@ img {
 }
 
 @media (max-width: 839.98px) {
+  html {
+    height: auto;
+    overflow: visible;
+    overflow-x: clip;
+  }
+  body {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+  }
   .shell-root {
     height: auto;
     min-height: 100dvh;
@@ -616,6 +627,10 @@ img {
   .page-stack {
     padding: 12px 12px 36px;
     gap: 16px;
+  }
+  .mdui-prose h2,
+  .mdui-prose h3 {
+    scroll-margin-top: calc(var(--top-bar-h) + 16px);
   }
 }
 
