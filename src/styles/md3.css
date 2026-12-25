@@ -10,6 +10,8 @@
   --nav-dur: 300ms;
   --m3-card-radius: 24px;
   --m3-grid-gap: 8px;
+  --m3-pane-pad: 8px;
+  --m3-pane-radius: calc(var(--m3-card-radius) + var(--m3-pane-pad));
   font-family: var(--font-sans);
 }
 
@@ -353,7 +355,7 @@ img {
   min-width: 0;
   min-height: 0;
   background-color: rgb(var(--mdui-color-surface));
-  border-radius: var(--mdui-shape-corner-extra-large);
+  border-radius: var(--m3-pane-radius);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -363,7 +365,7 @@ img {
   width: 100%;
   max-width: 1360px;
   margin-inline: auto;
-  padding: 12px 12px 56px;
+  padding: var(--m3-pane-pad) var(--m3-pane-pad) 56px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -620,12 +622,12 @@ img {
     display: none;
   }
   .content-pane {
-    border-radius: var(--mdui-shape-corner-extra-large) var(--mdui-shape-corner-extra-large) 0 0;
+    border-radius: var(--m3-pane-radius) var(--m3-pane-radius) 0 0;
     min-height: calc(100dvh - var(--top-bar-h));
     overflow: visible;
   }
   .page-stack {
-    padding: 12px 12px 36px;
+    padding: var(--m3-pane-pad) var(--m3-pane-pad) 36px;
     gap: 16px;
   }
   .mdui-prose h2,
