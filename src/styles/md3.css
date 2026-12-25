@@ -586,7 +586,7 @@ img {
 
 @media (max-width: 839.98px) {
   :root {
-    --m3-pane-pad: 16px;
+    --m3-pane-pad: 24px;
     --m3-card-radius: 20px;
     --m3-pane-radius: calc(var(--m3-card-radius) + var(--m3-pane-pad));
   }
@@ -609,8 +609,8 @@ img {
   .shell-topbar {
     position: sticky;
     top: 0;
-    padding-left: 8px;
-    padding-right: 16px;
+    padding-left: 12px;
+    padding-right: 24px;
   }
   .topbar-leading {
     width: auto;
@@ -702,16 +702,23 @@ img {
 }
 
 .stat-tile {
-  flex: 1 1 112px;
+  flex: 1 0 auto;
   width: auto;
-  min-width: 112px;
+  min-width: 104px;
+  max-width: 100%;
   --shape-corner: var(--m3-card-radius);
   border-radius: var(--m3-card-radius);
   background-color: rgb(var(--mdui-color-surface-container));
-  padding: 16px 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.stat-tile .md3-headline-small {
+  font-size: clamp(1.15rem, 4.6vw, var(--mdui-typescale-headline-small-size));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wishlist-item-card.is-fulfilled {
