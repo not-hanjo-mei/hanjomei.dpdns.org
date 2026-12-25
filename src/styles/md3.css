@@ -1023,23 +1023,47 @@ img {
 }
 
 /* ---------- Language Selection MD3 Dialog ---------- */
+#langDialog::part(panel) {
+  width: min(324px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 20px 20px 14px;
+}
+
+#langDialog::part(header) {
+  padding-bottom: 10px;
+}
+
+#langDialog::part(body) {
+  overflow-x: hidden;
+}
+
+#langDialog::part(action) {
+  padding-top: 10px;
+}
+
 .lang-dialog-body {
-  min-width: min(300px, 78vw);
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
 .lang-dialog-list {
-  padding: 8px 0;
+  padding: 4px 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
+.lang-dialog-list mdui-list-item::part(container) {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
 .lang-dialog-list mdui-list-item::part(headline) {
   font-family: var(--font-sans);
-  font-size: var(--mdui-typescale-body-large-size);
-  line-height: var(--mdui-typescale-body-large-line-height);
+  font-size: 15px;
+  line-height: 1.35;
   font-weight: 400;
   white-space: nowrap;
 }
@@ -1049,11 +1073,57 @@ img {
 }
 
 /* ---------- Theme Dialog Swatches ---------- */
+#themeDialog::part(panel) {
+  width: min(368px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+
+#themeDialog::part(body) {
+  overflow-x: hidden;
+}
+
+#themeModeGroup {
+  width: 100%;
+}
+
+#themeModeGroup mdui-segmented-button::part(button) {
+  padding-inline: 10px;
+}
+
+.theme-dialog-body {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .swatch-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
+}
+
+@media (max-width: 420px) {
+  #langDialog::part(panel),
+  #themeDialog::part(panel) {
+    padding: 18px 16px 12px;
+  }
+  .lang-dialog-list mdui-list-item::part(headline) {
+    font-size: 14px;
+  }
+  #themeModeGroup mdui-segmented-button::part(button) {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #themeModeGroup mdui-segmented-button::part(icon),
+  #themeModeGroup mdui-segmented-button::part(selected-icon) {
+    display: none;
+  }
+  .swatch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .swatch-btn {

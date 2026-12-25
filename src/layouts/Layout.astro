@@ -374,7 +374,7 @@ const navItems = [
     </mdui-dialog>
 
     <mdui-dialog id="themeDialog" icon="palette" headline={t('theme', lang)} close-on-esc close-on-overlay-click>
-      <div style="display: flex; flex-direction: column; gap: 16px; min-width: min(320px, 80vw);">
+      <div class="theme-dialog-body">
         <div>
           <div class="md3-label-large on-surface-variant" style="margin-bottom: 8px;">{t('themeMode', lang)}</div>
           <mdui-segmented-button-group id="themeModeGroup" selects="single" value="auto" full-width>
