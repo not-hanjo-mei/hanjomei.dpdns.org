@@ -607,13 +607,20 @@ img {
   .shell-root {
     height: auto;
     min-height: 100dvh;
+    padding-top: var(--top-bar-h);
     overflow: visible;
   }
   .shell-topbar {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     padding-left: 10px;
     padding-right: 20px;
+    touch-action: manipulation;
+  }
+  #menuToggleBtn {
+    touch-action: manipulation;
   }
   .topbar-leading {
     width: auto;

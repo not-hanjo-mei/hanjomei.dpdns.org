@@ -171,7 +171,47 @@ function initShell() {
     }
   };
 
-  document.getElementById('menuToggleBtn')?.addEventListener('click', toggleNavigation);
+  const menuBtn = document.getElementById('menuToggleBtn');
+  if (menuBtn) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartAt = 0;
+    let lastTouchToggleAt = 0;
+
+    menuBtn.addEventListener(
+      'touchstart',
+      (ev) => {
+        const t = ev.touches[0];
+        if (!t) return;
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        touchStartAt = performance.now();
+      },
+      { passive: true }
+    );
+
+    menuBtn.addEventListener(
+      'touchend',
+      (ev) => {
+        const t = ev.changedTouches[0];
+        if (!t || !touchStartAt) return;
+        const dx = Math.abs(t.clientX - touchStartX);
+        const dy = Math.abs(t.clientY - touchStartY);
+        const dt = performance.now() - touchStartAt;
+        touchStartAt = 0;
+        if (dx < 12 && dy < 12 && dt < 350) {
+          lastTouchToggleAt = performance.now();
+          toggleNavigation();
+        }
+      },
+      { passive: true }
+    );
+
+    menuBtn.addEventListener('click', () => {
+      if (performance.now() - lastTouchToggleAt < 450) return;
+      toggleNavigation();
+    });
+  }
 
   // Quick light/dark toggle buttons
   const quickToggle = () => {
