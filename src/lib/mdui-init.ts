@@ -200,16 +200,24 @@ function initShell() {
         const dt = performance.now() - touchStartAt;
         touchStartAt = 0;
         if (dx < 12 && dy < 12 && dt < 350) {
+          if (ev.cancelable) ev.preventDefault();
           lastTouchToggleAt = performance.now();
           toggleNavigation();
         }
       },
-      { passive: true }
+      { passive: false }
     );
 
     menuBtn.addEventListener('click', () => {
       if (performance.now() - lastTouchToggleAt < 450) return;
       toggleNavigation();
+    });
+
+    // Guard against any synthetic ghost-click landing on the drawer overlay right after opening
+    mobileDrawer?.addEventListener('close', (ev) => {
+      if (performance.now() - lastTouchToggleAt < 350) {
+        ev.preventDefault();
+      }
     });
   }
 
