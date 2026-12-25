@@ -1,0 +1,210 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { LANGUAGES, formatDate, localePath, pickLang, t, type Lang } from '../../../lib/i18n';
+import { getAllPosts, renderPostMarkdown, resolvePostLang, type BlogPost } from '../../../lib/blog';
+
+export function getStaticPaths() {
+  const posts = getAllPosts();
+  return LANGUAGES.flatMap((l) =>
+    posts.map((post) => ({
+      params: { lang: l.slug, slug: post.slug },
+      props: { lang: l.code, post },
+    }))
+  );
+}
+
+const { lang, post } = Astro.props as { lang: Lang; post: BlogPost };
+const resolved = resolvePostLang(post, lang);
+const { html, headings } = await renderPostMarkdown(post.slug, resolved.markdown);
+const resolvedLabel = LANGUAGES.find((l) => l.code === resolved.lang)?.label || resolved.lang;
+const showToc = headings.length >= 2;
+const hasH2 = headings.some((h) => h.level === 2);
+const postTitle = pickLang(post.title, lang);
+const postDescription = pickLang(post.description, lang);
+const publishedTime = post.date && !post.date.startsWith('1970') ? post.date : undefined;
+const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://hanjomei.dpdns.org';
+const postUrl = new URL(localePath(lang, `blog/${post.slug}`), `${siteOrigin}/`).toString();
+const postJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: postTitle,
+  description: postDescription,
+  inLanguage: resolved.lang,
+  url: postUrl,
+  mainEntityOfPage: postUrl,
+  ...(publishedTime ? { datePublished: publishedTime } : {}),
+  ...(post.image ? { image: new URL(post.image, `${siteOrigin}/`).toString() } : {}),
+  ...(post.tags.length > 0 ? { keywords: post.tags.join(', ') } : {}),
+  author: {
+    '@type': 'Person',
+    name: 'Hanjo Mei',
+    url: `${siteOrigin}/`,
+  },
+};
+---
+
+<Layout
+  lang={lang}
+  pageTitle={postTitle}
+  description={postDescription}
+  ogType="article"
+  ogImage={post.image}
+  publishedTime={publishedTime}
+  tags={post.tags}
+  jsonLd={postJsonLd}
+  activeNav="blog"
+  currentSubPath={`blog/${post.slug}`}
+  includeKatex
+>
+  <div class="m3-inset">
+    <div class="card-actions">
+      <mdui-button variant="text" href={localePath(lang, 'blog')} icon="arrow_back">
+        {t('backToBlog', lang)}
+      </mdui-button>
+    </div>
+
+    <div class={showToc ? 'blog-reader-grid' : ''}>
+      <mdui-card variant="filled" class="blog-reader-card">
+        <div class="post-meta-row md3-label-medium">
+          <span>{formatDate(post.date, lang)}</span>
+          <span>·</span>
+          <span>{post.readMin} {t('minRead', lang)}</span>
+          {post.tags.map((tag) => (
+            <span>#{tag}</span>
+          ))}
+        </div>
+
+        <h1 class="md3-headline-medium">{pickLang(post.title, lang)}</h1>
+        <p class="md3-body-large on-surface-variant">{pickLang(post.description, lang)}</p>
+
+        {post.availableLangs.length > 1 && (
+          <div class="card-actions">
+            {post.availableLangs.map((code) => {
+              const meta = LANGUAGES.find((l) => l.code === code);
+              return (
+                <mdui-chip
+                  href={localePath(code, `blog/${post.slug}`)}
+                  selected={code === resolved.lang}
+                >
+                  {meta?.label || code}
+                </mdui-chip>
+              );
+            })}
+          </div>
+        )}
+
+        {resolved.isFallback && (
+          <mdui-card variant="outlined" style="padding: 10px 14px;">
+            <span class="md3-body-medium on-surface-variant">
+              {t('fallbackNotice', lang)} <strong>{resolvedLabel}</strong>
+            </span>
+          </mdui-card>
+        )}
+
+        {showToc && (
+          <details class="toc-mobile">
+            <summary class="md3-label-large">
+              <span class="material-icons" style="font-size: 18px;" aria-hidden="true">toc</span>
+              <span>{t('onThisPage', lang)}</span>
+              <span class="on-surface-variant" style="margin-left: auto;">{headings.length}</span>
+            </summary>
+            <nav class="toc-list" aria-label={t('onThisPage', lang)}>
+              {headings.map((h) => (
+                <a href={`#${h.id}`} class={`toc-link ${hasH2 && h.level === 3 ? 'level-3' : ''}`} data-toc-link={h.id}>
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
+
+        <mdui-divider></mdui-divider>
+
+        <article class="mdui-prose" set:html={html} />
+      </mdui-card>
+
+      {showToc && (
+        <aside class="toc-desktop" aria-label={t('onThisPage', lang)}>
+          <div class="toc-card">
+            <div class="toc-title md3-label-large">{t('onThisPage', lang)}</div>
+            <nav class="toc-list">
+              {headings.map((h) => (
+                <a href={`#${h.id}`} class={`toc-link ${hasH2 && h.level === 3 ? 'level-3' : ''}`} data-toc-link={h.id}>
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </aside>
+      )}
+    </div>
+  </div>
+
+  {showToc && (
+    <script is:inline>
+      (function () {
+        function initBlogToc() {
+          var links = Array.from(document.querySelectorAll('[data-toc-link]'));
+          if (!links.length || links[0].dataset.hmBound) return;
+          links[0].dataset.hmBound = '1';
+
+          var scrollRoot = document.querySelector('.content-pane');
+          var ids = Array.from(new Set(links.map(function (a) { return a.getAttribute('data-toc-link'); })));
+          var targets = ids
+            .map(function (id) { return document.getElementById(id); })
+            .filter(Boolean);
+
+          function setActive(id) {
+            links.forEach(function (a) {
+              a.classList.toggle('is-active', a.getAttribute('data-toc-link') === id);
+            });
+          }
+
+          // Smooth scroll inside the rounded content pane
+          links.forEach(function (a) {
+            a.addEventListener('click', function (e) {
+              var id = a.getAttribute('data-toc-link');
+              var el = id ? document.getElementById(id) : null;
+              if (!el) return;
+              e.preventDefault();
+              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              history.replaceState(null, '', '#' + id);
+              setActive(id);
+              var mobileDetails = a.closest('details.toc-mobile');
+              if (mobileDetails) mobileDetails.open = false;
+            });
+          });
+
+          var observer = new IntersectionObserver(
+            function (entries) {
+              if (!document.body.contains(links[0])) {
+                observer.disconnect();
+                return;
+              }
+              var visible = entries
+                .filter(function (e) { return e.isIntersecting; })
+                .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+              if (visible.length && visible[0].target.id) {
+                setActive(visible[0].target.id);
+              }
+            },
+            {
+              root: scrollRoot && getComputedStyle(scrollRoot).overflowY === 'auto' ? scrollRoot : null,
+              rootMargin: '-12% 0px -75% 0px',
+              threshold: 0,
+            }
+          );
+
+          targets.forEach(function (el) { observer.observe(el); });
+          if (targets[0]) setActive(targets[0].id);
+        }
+
+        initBlogToc();
+        if (!window.__hmTocBound) {
+          window.__hmTocBound = true;
+          document.addEventListener('astro:page-load', initBlogToc);
+        }
+      })();
+    </script>
+  )}
+</Layout>

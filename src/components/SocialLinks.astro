@@ -1,0 +1,48 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import { EMAIL, SOCIALS } from '../lib/data';
+import { pickLang, t, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+function loadInlineSvg(publicPath?: string): string | null {
+  if (!publicPath) return null;
+  const fullPath = path.resolve(process.cwd(), 'public', publicPath.replace(/^\/+/, ''));
+  if (!fs.existsSync(fullPath)) return null;
+  return fs.readFileSync(fullPath, 'utf-8');
+}
+---
+
+<div class="social-wrap">
+  {SOCIALS.map((s) => {
+    const svgMarkup = loadInlineSvg(s.iconSvg);
+    return (
+      <mdui-button
+        variant="tonal"
+        href={s.url}
+        target={s.url.startsWith('mailto:') ? undefined : '_blank'}
+        rel={s.url.startsWith('mailto:') ? undefined : 'noreferrer'}
+        icon={s.materialIcon}
+      >
+        {svgMarkup && <mdui-icon slot="icon" class="social-svg-icon" set:html={svgMarkup} />}
+        {pickLang(s.name, lang)}
+      </mdui-button>
+    );
+  })}
+</div>
+
+<div class="email-row md3-body-medium">
+  <span class="material-icons" style="font-size: 18px;" aria-hidden="true">email</span>
+  <span>{EMAIL}</span>
+  <mdui-button-icon
+    icon="content_copy"
+    aria-label={t('copyEmail', lang)}
+    data-copy-text={EMAIL}
+    data-copy-msg={t('copied', lang)}
+  ></mdui-button-icon>
+</div>

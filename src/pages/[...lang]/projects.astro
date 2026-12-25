@@ -1,0 +1,59 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langStaticPaths, pickLang, t, type Lang } from '../../lib/i18n';
+import { PROJECTS } from '../../lib/data';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+---
+
+<Layout lang={lang} pageTitle={t('projects', lang)} description={t('recentProjectsDesc', lang)} activeNav="projects" currentSubPath="projects">
+  <section class="m3-hero-panel m3-hero-compact">
+    <h1 class="md3-display-hero">{t('recentProjects', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('recentProjectsDesc', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <div class="m3-bento-grid">
+      {PROJECTS.map((project) => (
+        <mdui-card variant="filled" class:list={['m3-tile', project.bgImage && 'm3-has-bg']}>
+          {project.bgImage && (
+            <div
+              class="m3-card-bg"
+              style={`background-image: url('${project.bgImage}');`}
+              aria-hidden="true"
+            ></div>
+          )}
+          <h2 class="md3-headline-small m3-tile-title">{pickLang(project.title, lang)}</h2>
+          <p class="md3-body-large on-surface-variant">{pickLang(project.description, lang)}</p>
+          <div class="card-actions">
+            {project.links.map((link, idx) => {
+              if (link.comingSoon) {
+                return (
+                  <mdui-button variant="tonal" data-coming-soon={t('comingSoon', lang)}>
+                    {pickLang(link.label, lang)}
+                  </mdui-button>
+                );
+              }
+              const href = typeof link.href === 'function' ? link.href(lang) : link.href || '#';
+              return (
+                <mdui-button
+                  variant={idx === 0 ? 'filled' : 'tonal'}
+                  href={href}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noreferrer' : undefined}
+                  end-icon={link.icon}
+                >
+                  {pickLang(link.label, lang)}
+                </mdui-button>
+              );
+            })}
+          </div>
+        </mdui-card>
+      ))}
+    </div>
+  </section>
+</Layout>

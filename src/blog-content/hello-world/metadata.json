@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en-US": "Markdown Guide",
+    "zh-CN": "Markdown指南",
+    "zh-TW": "Markdown指南",
+    "ja-JP": "Markdownガイド",
+    "ru-RU": "Руководство по Markdown",
+    "uk-UA": "Посібник з Markdown"
+  },
+  "description": {
+    "en-US": "Complete Markdown syntax guide with examples in all supported languages.",
+    "zh-CN": "包含所有支持语言的完整Markdown语法指南",
+    "zh-TW": "包含所有支援語言的完整Markdown語法指南",
+    "ja-JP": "すべてのサポート言語でのMarkdown構文ガイド",
+    "ru-RU": "Полное руководство по синтаксису Markdown на всех поддерживаемых языках",
+    "uk-UA": "Повний посібник з синтаксису Markdown на всіх підтримуваних мовах"
+  },
+  "date": "1970-01-01",
+  "tags": [
+    "markdown",
+    "guide",
+    "documentation",
+    "multilingual"
+  ]
+}

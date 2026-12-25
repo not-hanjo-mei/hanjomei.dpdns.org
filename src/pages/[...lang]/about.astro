@@ -1,0 +1,169 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langStaticPaths, t, type Lang } from '../../lib/i18n';
+import { ABOUT_RESCUE_LINES, ABOUT_TERMINAL_TEXT } from '../../lib/data';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+
+const terminalSteps = [
+  { kind: 'instant', text: 'login as Мэй\n', after: 280 },
+  { kind: 'instant', text: 'Welcome to Soviet Leninux 13 "Tripoloski"!\n', after: 420 },
+  { kind: 'prompt', text: 'MayPC > ', after: 360 },
+  { kind: 'type', text: 'cat config.cfg', minDelay: 55, maxDelay: 95, after: 240 },
+  { kind: 'instant', text: '\n', after: 60 },
+  {
+    kind: 'lines',
+    lines: [
+      'gender=armed_helikopter',
+      'en_us=true',
+      'zh_cn=真',
+      'ja_jp=否',
+      'ru_ru=нет',
+      'games=Earth_Online',
+      'status=keep_breathing',
+      '#世界是你們的，也是我們的，但是歸根結底是你們的。你們青年人朝氣蓬勃，正在興旺時期，好像早晨八九點鐘的太陽。希望寄託在你們身上。',
+      '#這是最後的鬥爭，團結起來到明天，英特納雄耐爾就一定要實現！',
+      '#yt@not_hanjo_mei',
+      '#ig=dc=X=not_hanjo_mei 「λ」',
+    ],
+    lineDelay: 40,
+    after: 500,
+  },
+  { kind: 'prompt', text: 'MayPC > ', after: 550 },
+  { kind: 'type', text: 'sudo rm -rf /*', minDelay: 75, maxDelay: 120, after: 450 },
+  { kind: 'instant', text: '\n[sudo] password for Мэй: ', after: 700 },
+  { kind: 'instant', text: '\nPermission denied: Nice try, comrade.\n', after: 280 },
+  { kind: 'instant', text: 'This incident will be reported to the KGB.\n', after: 320 },
+  { kind: 'prompt', text: 'MayPC > ', after: 0 },
+];
+---
+
+<Layout lang={lang} pageTitle={t('aboutMe', lang)} description={t('aboutMeDesc', lang)} activeNav="about" currentSubPath="about">
+  <section class="m3-hero-panel m3-hero-compact">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+      <h1 class="md3-display-hero">{t('aboutMe', lang)}</h1>
+      <div class="card-actions">
+        <mdui-button-icon id="replayAboutBtn" variant="outlined" icon="replay" aria-label={t('replay', lang)}></mdui-button-icon>
+        <mdui-button variant="tonal" href="/config.cfg" target="_blank" icon="description">
+          config.cfg
+        </mdui-button>
+      </div>
+    </div>
+  </section>
+
+  <section class="m3-inset">
+    <pre id="aboutTerminalBox" class="terminal-box is-booting" style="margin: 0;"><div><span id="aboutTerminalText" data-rescue-text={ABOUT_RESCUE_LINES} data-full-text={ABOUT_TERMINAL_TEXT} data-steps={JSON.stringify(terminalSteps)}></span><span class="type-cursor" aria-hidden="true">▌</span></div></pre>
+  </section>
+
+  <script is:inline>
+    (function () {
+      function initAboutTerminal() {
+        var box = document.getElementById('aboutTerminalBox');
+        var target = document.getElementById('aboutTerminalText');
+        var replayBtn = document.getElementById('replayAboutBtn');
+        if (!box || !target || box.dataset.hmBound) return;
+        box.dataset.hmBound = '1';
+
+      var rescueText = target.getAttribute('data-rescue-text') || '';
+      var fullText = target.getAttribute('data-full-text') || '';
+      var steps = [];
+      try {
+        steps = JSON.parse(target.getAttribute('data-steps') || '[]');
+      } catch (e) {}
+
+      var timerId = 0;
+
+      function randDelay(min, max) {
+        return Math.floor(min + Math.random() * (max - min));
+      }
+
+      function typeHuman(text, minDelay, maxDelay, onDone) {
+        var idx = 0;
+        function tick() {
+          if (!document.body.contains(target)) return;
+          if (idx >= text.length) {
+            if (onDone) onDone();
+            return;
+          }
+          var ch = text.charAt(idx);
+          target.textContent += ch;
+          idx++;
+          timerId = window.setTimeout(tick, ch === '\n' ? 200 : randDelay(minDelay, maxDelay));
+        }
+        tick();
+      }
+
+      function dumpLines(lines, lineDelay, onDone) {
+        var idx = 0;
+        function tick() {
+          if (!document.body.contains(target)) return;
+          if (idx >= lines.length) {
+            if (onDone) onDone();
+            return;
+          }
+          target.textContent += lines[idx] + '\n';
+          idx++;
+          timerId = window.setTimeout(tick, lineDelay);
+        }
+        tick();
+      }
+
+      function runSteps(index) {
+        if (!document.body.contains(target) || index >= steps.length) return;
+        var step = steps[index];
+        var next = function () {
+          timerId = window.setTimeout(function () {
+            runSteps(index + 1);
+          }, step.after || 0);
+        };
+
+        if (step.kind === 'instant' || step.kind === 'prompt') {
+          target.textContent += step.text;
+          next();
+        } else if (step.kind === 'type') {
+          typeHuman(step.text, step.minDelay || 55, step.maxDelay || 95, next);
+        } else if (step.kind === 'lines') {
+          dumpLines(step.lines || [], step.lineDelay || 40, next);
+        } else {
+          next();
+        }
+      }
+
+      function startSequence() {
+        window.clearTimeout(timerId);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          box.classList.remove('is-booting');
+          target.textContent = fullText;
+          return;
+        }
+
+        box.classList.add('is-booting');
+        target.textContent = '';
+
+        typeHuman(rescueText, 24, 36, function () {
+          timerId = window.setTimeout(function () {
+            box.classList.remove('is-booting');
+            target.textContent = '';
+            runSteps(0);
+          }, 2000);
+        });
+      }
+
+      if (replayBtn) {
+        replayBtn.addEventListener('click', startSequence);
+      }
+      startSequence();
+      }
+
+      initAboutTerminal();
+      if (!window.__hmAboutBound) {
+        window.__hmAboutBound = true;
+        document.addEventListener('astro:page-load', initAboutTerminal);
+      }
+    })();
+  </script>
+</Layout>

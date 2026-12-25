@@ -1,6 +1,6 @@
-files/
-wishlist-data.json
-posts-index.json
-blog/content/
-robots.txt
-sitemap.xml
+node_modules/
+dist/
+.astro/
+public/files/
+.DS_Store
+*.local

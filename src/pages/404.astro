@@ -1,0 +1,241 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { localePath, t } from '../lib/i18n';
+
+const lang = 'en-US';
+---
+
+<Layout lang={lang} pageTitle="404 Not Found" activeNav="home" currentSubPath="" noindex>
+  <div class="m3-inset">
+    <mdui-card variant="filled" class="m3-tile" style="align-items: center; text-align: center; padding: 40px 24px;">
+      <img
+        src="/images/art/shocked.webp"
+        alt="Hanjo Mei"
+        width="160"
+        height="160"
+        style="width: 160px; height: 160px; object-fit: contain; margin-bottom: 4px;"
+      />
+      <h1 id="error404" class="error-404-code">404</h1>
+      <h2 class="md3-headline-small">{t('error404Title', lang)}</h2>
+      <p class="md3-body-large on-surface-variant">{t('error404Desc', lang)}</p>
+      <div class="card-actions" style="margin-top: 8px; justify-content: center;">
+        <mdui-button variant="filled" href={localePath(lang, '')} icon="home">
+          {t('backToHome', lang)}
+        </mdui-button>
+        <mdui-button variant="tonal" id="goBackBtn" icon="arrow_back">
+          {t('goBack', lang)}
+        </mdui-button>
+      </div>
+    </mdui-card>
+
+    <div id="easterTerminalWrap" style="display: none;">
+      <div id="easterTerminal" class="terminal-box interactive-terminal">
+        <div id="termOutput"></div>
+        <div class="term-input-row">
+          <span id="termPrompt" class="term-prompt">~ $ </span>
+          <input id="termInput" class="term-input" type="text" autocomplete="off" spellcheck="false" aria-label="Terminal input" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function init404Page() {
+        var code404 = document.getElementById('error404');
+        if (!code404 || code404.dataset.hmBound) return;
+        code404.dataset.hmBound = '1';
+
+        var backBtn = document.getElementById('goBackBtn');
+        if (backBtn) {
+          backBtn.addEventListener('click', function () {
+            history.back();
+          });
+        }
+
+        var wrap = document.getElementById('easterTerminalWrap');
+      var termBox = document.getElementById('easterTerminal');
+      var outputEl = document.getElementById('termOutput');
+      var promptEl = document.getElementById('termPrompt');
+      var inputEl = document.getElementById('termInput');
+
+      var initialized = false;
+      var currentDir = '~';
+      var cmdHistory = [];
+      var histIdx = -1;
+
+      var fs = {
+        '~': {
+          type: 'dir',
+          content: {
+            'about.txt': { type: 'file', content: 'Name: Hanjo Mei\nOccupation: Creator\nStatus: Keep breathing\nLanguages: en_us=true, zh_cn=真, ja_jp=否, ru_ru=нет\nFavorite Game: Earth_Online' },
+            'config.cfg': { type: 'file', content: 'gender=armed_helikopter\nen_us=true\nzh_cn=真\nja_jp=否\nru_ru=нет\ngames=Earth_Online\nstatus=keep_breathing\n#世界是你們的，也是我們的，但是歸根結底是你們的。你們青年人朝氣蓬勃，正在興旺時期，好像早晨八九點鐘的太陽。希望寄託在你們身上。\n#這是最後的鬥爭，團結起來到明天，英特納雄耐爾就一定要實現！' },
+            'projects': {
+              type: 'dir',
+              content: {
+                'yah_mei.txt': { type: 'file', content: 'YAH Mei - A friendly REALITY chatbot.' },
+                'inochi2d.txt': { type: 'file', content: 'Inochi 2D model for live streaming.' },
+                'visual_novel.txt': { type: 'file', content: 'Visual Novel - An attempt at writing my own story.' }
+              }
+            },
+            'contact': {
+              type: 'dir',
+              content: {
+                'social.txt': { type: 'file', content: 'Discord: not_hanjo_mei\nInstagram: @not_hanjo_mei\nYouTube: @not_hanjo_mei\nREALITY: profile/be1378b4' },
+                'email.txt': { type: 'file', content: 'hanjomei@hanjomei.dpdns.org' }
+              }
+            },
+            'secret.txt': { type: 'file', content: '世界是你們的，也是我們的，但是歸根結底是你們的。你們青年人朝氣蓬勃，正在興旺時期，好像早晨八九點鐘的太陽。希望寄託在你們身上。' }
+          }
+        }
+      };
+
+      function print(text) {
+        var div = document.createElement('div');
+        div.className = 'term-line';
+        div.textContent = text;
+        outputEl.appendChild(div);
+        termBox.scrollTop = termBox.scrollHeight;
+      }
+
+      function updatePrompt() {
+        promptEl.textContent = currentDir + ' $ ';
+      }
+
+      function resolvePath(p) {
+        if (!p || p === '~') return '~';
+        if (p.startsWith('~')) return p;
+        if (p.startsWith('/')) return '~' + p;
+        return currentDir === '~' ? '~/' + p : currentDir + '/' + p;
+      }
+
+      function getNode(p) {
+        if (p === '~') return fs['~'];
+        var parts = p.split('/').slice(1);
+        var cur = fs['~'];
+        for (var i = 0; i < parts.length; i++) {
+          if (!parts[i]) continue;
+          if (cur && cur.content && cur.content[parts[i]]) cur = cur.content[parts[i]];
+          else return null;
+        }
+        return cur;
+      }
+
+      function runCmd(raw) {
+        if (!raw) return;
+        cmdHistory.unshift(raw);
+        histIdx = -1;
+        print(currentDir + ' $ ' + raw);
+
+        var parts = raw.split(/\s+/);
+        var cmd = parts[0].toLowerCase();
+        var arg = parts.slice(1).join(' ');
+
+        if (cmd === 'help') {
+          print('Soviet Leninux 13 "Tripoloski" — Commands:\n  help, ls, cd, pwd, cat, clear, echo, whoami, date, uname, neofetch, sudo, rm, exit');
+        } else if (cmd === 'ls') {
+          var node = getNode(arg ? resolvePath(arg) : currentDir);
+          if (!node) print("ls: cannot access '" + arg + "': No such file or directory");
+          else if (node.type !== 'dir') print(arg);
+          else print(Object.keys(node.content).map(function (k) { return node.content[k].type === 'dir' ? k + '/' : k; }).join('  '));
+        } else if (cmd === 'cd') {
+          if (!arg || arg === '~') currentDir = '~';
+          else if (arg === '..') {
+            var segs = currentDir.split('/');
+            if (segs.length > 1) segs.pop();
+            currentDir = segs.join('/') || '~';
+          } else {
+            var target = resolvePath(arg);
+            var n = getNode(target);
+            if (!n) print('cd: no such directory: ' + arg);
+            else if (n.type !== 'dir') print('cd: not a directory: ' + arg);
+            else currentDir = target;
+          }
+          updatePrompt();
+        } else if (cmd === 'cat') {
+          if (!arg) print('cat: missing file operand');
+          else {
+            var fn = getNode(resolvePath(arg));
+            if (!fn) print('cat: ' + arg + ': No such file or directory');
+            else if (fn.type !== 'file') print('cat: ' + arg + ': Is a directory');
+            else print(fn.content);
+          }
+        } else if (cmd === 'pwd') {
+          print(currentDir);
+        } else if (cmd === 'clear') {
+          outputEl.innerHTML = '';
+        } else if (cmd === 'echo') {
+          print(arg);
+        } else if (cmd === 'whoami') {
+          print('Мэй');
+        } else if (cmd === 'date') {
+          print('Moscow Time: ' + new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow', hour12: false }));
+        } else if (cmd === 'uname') {
+          print('Soviet Leninux MayPC 5.4.2000-soviet-dirty #1 SMP Dec 26 19:91:00 MSK 1991 e2k GNU/Leninux');
+        } else if (cmd === 'neofetch') {
+          print(
+            '    ☭☭☭☭☭☭☭☭☭☭☭      OS: Soviet Leninux 13 "Tripoloski"\n' +
+            '  ☭   _     _     ☭    Host: MayPC\n' +
+            ' ☭   /.\\___/.\\     ☭   Kernel: 5.4.2000-soviet-dirty\n' +
+            ' ☭   \\_     _/     ☭   Uptime: 1917 days, 10 hours, 5 mins\n' +
+            ' ☭    / o o \\      ☭   Shell: bash 5.1.0\n' +
+            ' ☭    \\_ v _/      ☭   DE: KGBDE\n' +
+            '  ☭    /   \\      ☭    CPU: Elbrus-8C @ 16.0GHz\n' +
+            '   ☭   |   |     ☭     GPU: Videotonika KGB-9000\n' +
+            '    ☭☭☭☭☭☭☭☭☭☭☭      Memory: 1337MB / 65536MB'
+          );
+        } else if (cmd === 'sudo') {
+          print(arg.startsWith('rm -rf /') ? 'Permission denied: Nice try, but I like this system!\nThis incident will be reported to the KGB.' : 'Permission denied: You are not in the sudoers file.');
+        } else if (cmd === 'rm') {
+          print(arg.trim() === '-rf /' ? 'System destroyed. Goodbye, comrade! ☭\nJust kidding. This incident will be reported to the KGB.' : 'Permission denied: rm command is restricted.');
+        } else if (cmd === 'exit') {
+          print('Terminal session ended. All your information is being securely uploaded to the KGB.');
+          inputEl.disabled = true;
+        } else {
+          print("Command not found: " + cmd + ". Type 'help' for available commands.");
+        }
+      }
+
+      if (code404 && wrap) {
+        code404.addEventListener('click', function () {
+          var showing = wrap.style.display !== 'none';
+          wrap.style.display = showing ? 'none' : 'block';
+          if (!showing && !initialized) {
+            initialized = true;
+            print('Welcome to Soviet Leninux 13 "Tripoloski"!');
+            print('login as Мэй');
+            print('Type "help" for available commands.');
+            updatePrompt();
+          }
+          if (!showing && inputEl) inputEl.focus();
+        });
+      }
+
+      if (termBox && inputEl) {
+        termBox.addEventListener('click', function () { inputEl.focus(); });
+        inputEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            var val = inputEl.value.trim();
+            inputEl.value = '';
+            runCmd(val);
+          } else if (e.key === 'ArrowUp' && cmdHistory.length) {
+            e.preventDefault();
+            histIdx = Math.min(histIdx + 1, cmdHistory.length - 1);
+            inputEl.value = cmdHistory[histIdx];
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            histIdx = Math.max(histIdx - 1, -1);
+            inputEl.value = histIdx === -1 ? '' : cmdHistory[histIdx];
+          }
+        });
+      }
+      }
+
+      init404Page();
+      if (!window.__hm404Bound) {
+        window.__hm404Bound = true;
+        document.addEventListener('astro:page-load', init404Page);
+      }
+    })();
+  </script>
+</Layout>

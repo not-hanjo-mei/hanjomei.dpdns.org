@@ -1,0 +1,160 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SocialLinks from '../../components/SocialLinks.astro';
+import { langStaticPaths, localePath, pickLang, t, type Lang } from '../../lib/i18n';
+import { PROJECTS } from '../../lib/data';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+const homeHighlights = ['voiceweak', 'ezyapper', 'mt32-web']
+  .map((id) => PROJECTS.find((p) => p.id === id))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+const heroSlides = [
+  { src: '/images/art/plushie.webp', alt: 'Hanjo Mei plushie (H4NJO M31)', contain: false, lightCanvas: false },
+  { src: '/images/art/sunset.webp', alt: 'Hanjo Mei sunset skyline', contain: false, lightCanvas: false },
+  { src: '/images/avatar.webp?v=2', alt: 'Hanjo Mei', contain: true, lightCanvas: true },
+  { src: '/images/dumb-drawing.webp', alt: 'Hanjo Mei drawing', contain: true, lightCanvas: true },
+];
+---
+
+<Layout lang={lang} activeNav="home" currentSubPath="">
+  <!-- Split M3 Foundations Hero with Rotating Gallery -->
+  <section class="m3-hero-split">
+    <div class="m3-hero-panel">
+      <h1 class="md3-display-hero">{t('welcome', lang)}</h1>
+      <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('intro', lang)}</p>
+    </div>
+    <div class="m3-hero-media m3-hero-rotator" id="heroRotator" title="Click to switch artwork">
+      {heroSlides.map((slide, idx) => (
+        <div
+          class:list={[
+            'm3-hero-slide',
+            idx === 0 && 'is-active',
+            slide.contain && 'is-contain',
+            slide.lightCanvas && 'is-light-canvas',
+          ]}
+          data-hero-slide={idx}
+        >
+          <img src={slide.src} alt={slide.alt} loading={idx === 0 ? 'eager' : 'lazy'} />
+        </div>
+      ))}
+      <div class="m3-hero-dots" aria-label="Artwork switcher">
+        {heroSlides.map((_, idx) => (
+          <button
+            type="button"
+            class:list={['m3-hero-dot', idx === 0 && 'is-active']}
+            data-hero-dot={idx}
+            aria-label={`Slide ${idx + 1}`}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          ></button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Centered 2-column M3 Bento Grid (8px gap, 24px radius) -->
+  <section class="m3-inset">
+    <div class="m3-bento-grid">
+      <mdui-card variant="filled" class="m3-tile m3-span-2">
+        <h2 class="md3-headline-small">{t('getInTouch', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('contactDesc', lang)}</p>
+        <SocialLinks lang={lang} />
+      </mdui-card>
+
+      <mdui-card variant="filled" class="m3-tile m3-has-bg">
+        <div class="m3-card-bg" style="background-image: url('/images/art/on-fever.webp'); background-position: center 22%;" aria-hidden="true"></div>
+        <h2 class="md3-headline-small">{t('aboutMe', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('aboutMeDesc', lang)}</p>
+        <div class="card-actions">
+          <mdui-button variant="filled" href={localePath(lang, 'about')} end-icon="arrow_forward">
+            {t('aboutMe', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+
+      <mdui-card variant="filled" class="m3-tile m3-has-bg">
+        <div class="m3-card-bg" style="background-image: url('/images/art/proj-voiceweak.webp');" aria-hidden="true"></div>
+        <h2 class="md3-headline-small">{t('recentProjects', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('recentProjectsDesc', lang)}</p>
+        <ul class="compact-list md3-body-medium">
+          {homeHighlights.map((p) => (
+            <li>{pickLang(p.title, lang)}</li>
+          ))}
+        </ul>
+        <div class="card-actions">
+          <mdui-button variant="filled" href={localePath(lang, 'projects')} end-icon="arrow_forward">
+            {t('viewMoreProjects', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      function initHeroRotator() {
+        var wrap = document.getElementById('heroRotator');
+        if (!wrap || wrap.dataset.hmBound) return;
+        wrap.dataset.hmBound = '1';
+        var slides = Array.prototype.slice.call(wrap.querySelectorAll('[data-hero-slide]'));
+        var dots = Array.prototype.slice.call(wrap.querySelectorAll('[data-hero-dot]'));
+        if (slides.length < 2) return;
+
+        var cur = 0;
+        var timer = null;
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function show(idx) {
+          cur = (idx + slides.length) % slides.length;
+          slides.forEach(function (el, i) { el.classList.toggle('is-active', i === cur); });
+          dots.forEach(function (el, i) {
+            el.classList.toggle('is-active', i === cur);
+            el.setAttribute('aria-pressed', i === cur ? 'true' : 'false');
+          });
+        }
+
+        function start() {
+          if (reduced || timer) return;
+          timer = window.setInterval(function () {
+            if (!document.body.contains(wrap)) {
+              stop();
+              return;
+            }
+            show(cur + 1);
+          }, 6500);
+        }
+
+        function stop() {
+          if (timer) {
+            window.clearInterval(timer);
+            timer = null;
+          }
+        }
+
+        wrap.addEventListener('click', function (e) {
+          var dot = e.target && e.target.closest ? e.target.closest('[data-hero-dot]') : null;
+          if (dot) {
+            show(parseInt(dot.getAttribute('data-hero-dot') || '0', 10));
+          } else {
+            show(cur + 1);
+          }
+          stop();
+          start();
+        });
+
+        wrap.addEventListener('pointerenter', stop);
+        wrap.addEventListener('pointerleave', start);
+        start();
+      }
+
+      initHeroRotator();
+      if (!window.__hmHeroBound) {
+        window.__hmHeroBound = true;
+        document.addEventListener('astro:page-load', initHeroRotator);
+      }
+    })();
+  </script>
+</Layout>

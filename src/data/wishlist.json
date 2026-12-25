@@ -1,0 +1,76 @@
+{
+  "items": [
+    {
+      "title": "NVIDIA Vera Rubin NVL72 (VR200)",
+      "description": "72x NVIDIA Rubin GPUs (HBM4) + 36x Vera CPUs rack-scale liquid-cooled supercomputer for AI training and development.\nYou're not that serious, right?",
+      "priority": "low",
+      "price": "$6,000,000",
+      "link": "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "Lenovo ThinkPad P1 Gen 8",
+      "description": "Core Ultra 9 + RTX PRO 2000 Blackwell + 64GB LPCAMM2 + Tandem OLED 120Hz + Thunderbolt 5.\nHey lenovo, if you make this model,\nthen fucking SELL it worldwide!",
+      "priority": "medium",
+      "price": "$7,639",
+      "link": "https://www.lenovo.com/us/en/p/laptops/thinkpad/thinkpadp/lenovo-thinkpad-p1-gen-8-16-inch-intel-mobile-workstation/len101t0149",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "ChatGPT Pro 500",
+      "description": "OpenAI's highest personal Pro tier — maximum limits, Ultrafast mode, and matching API credits.",
+      "priority": "medium",
+      "price": "$500/mo",
+      "link": "https://chatgpt.com/pricing",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "Claude Ultra",
+      "description": "Anthropic's highest personal plan — 10x weekly Pro limits, no 5-hour rolling cap, and $200/mo API credits.",
+      "priority": "medium",
+      "price": "$200/mo",
+      "link": "https://claude.com/pricing",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "Google AI Ultra (20x)",
+      "description": "Google's highest personal Gemini tier — 20x Pro limits, 30 TB storage, and YouTube Premium.",
+      "priority": "medium",
+      "price": "$199.99/mo",
+      "link": "https://gemini.google/subscriptions/",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "Or just donate me (ᗜˬᗜ)",
+      "description": "Skip the shopping list and throw some XMR, TAO, or any crypto via Trocador AnonPay.",
+      "priority": "high",
+      "price": "Any (ᗜˬᗜ)",
+      "link": "internal:donate",
+      "added_date": "2026-12-26",
+      "fulfilled": false
+    },
+    {
+      "title": "Be nice to everyone",
+      "description": "Just be nice to everyone, it's not that hard.",
+      "priority": "high",
+      "price": "$0",
+      "link": "",
+      "added_date": "2025-05-27",
+      "fulfilled": false
+    },
+    {
+      "title": "Test Item",
+      "description": "This is a test item to check the wishlist functionality.\nFulfilled by... Hanjo Mei ofc!",
+      "priority": "medium",
+      "price": "$69,420",
+      "link": "https://example.com/test-item",
+      "added_date": "69420-04-20",
+      "fulfilled": true
+    }
+  ]
+}

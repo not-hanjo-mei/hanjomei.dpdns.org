@@ -1,0 +1,173 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langStaticPaths, localePath, t, type Lang } from '../../lib/i18n';
+import wishlistRaw from '../../data/wishlist.json';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+
+interface WishlistItem {
+  title: string;
+  description: string;
+  priority: 'high' | 'medium' | 'low';
+  price: string;
+  link: string;
+  added_date: string;
+  fulfilled: boolean;
+}
+
+const items = (wishlistRaw.items || []) as WishlistItem[];
+const totalCount = items.length;
+const pendingCount = items.filter((i) => !i.fulfilled).length;
+const fulfilledCount = items.filter((i) => i.fulfilled).length;
+const highCount = items.filter((i) => i.priority === 'high' && !i.fulfilled).length;
+
+const totalPriceNum = items
+  .filter((i) => !i.fulfilled)
+  .reduce((acc, item) => {
+    const num = Number((item.price || '0').replace(/[^0-9.]/g, ''));
+    return acc + (Number.isFinite(num) ? num : 0);
+  }, 0);
+const roundedTotal = Math.round(totalPriceNum * 100) / 100;
+const formattedTotal = `$${roundedTotal.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+function priorityLabel(p: WishlistItem['priority']) {
+  if (p === 'high') return t('priorityHigh', lang);
+  if (p === 'medium') return t('priorityMedium', lang);
+  return t('priorityLow', lang);
+}
+---
+
+<Layout lang={lang} pageTitle={t('wishlist', lang)} description={t('wishlistDesc', lang)} activeNav="wishlist" currentSubPath="wishlist">
+  <section class="m3-hero-panel m3-hero-compact">
+    <h1 class="md3-display-hero">{t('wishlistTitle', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('wishlistDesc', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <div class="stats-grid">
+      <mdui-card variant="filled" class="stat-tile">
+        <span class="md3-headline-small">{totalCount}</span>
+        <span class="md3-label-medium on-surface-variant">{t('statTotal', lang)}</span>
+      </mdui-card>
+      <mdui-card variant="filled" class="stat-tile">
+        <span class="md3-headline-small">{pendingCount}</span>
+        <span class="md3-label-medium on-surface-variant">{t('filterPending', lang)}</span>
+      </mdui-card>
+      <mdui-card variant="filled" class="stat-tile">
+        <span class="md3-headline-small">{fulfilledCount}</span>
+        <span class="md3-label-medium on-surface-variant">{t('filterFulfilled', lang)}</span>
+      </mdui-card>
+      <mdui-card variant="filled" class="stat-tile">
+        <span class="md3-headline-small">{highCount}</span>
+        <span class="md3-label-medium on-surface-variant">{t('filterHighPriority', lang)}</span>
+      </mdui-card>
+      <mdui-card variant="filled" class="stat-tile">
+        <span class="md3-headline-small">{formattedTotal}</span>
+        <span class="md3-label-medium on-surface-variant">{t('statTotalPrice', lang)}</span>
+      </mdui-card>
+    </div>
+
+    <div class="card-actions" id="wishlistFilters" role="group" aria-label="Filter" style="padding: 8px 0;">
+      <mdui-chip selectable selected data-wl-filter="all">{t('all', lang)}</mdui-chip>
+      <mdui-chip selectable data-wl-filter="pending">{t('filterPending', lang)}</mdui-chip>
+      <mdui-chip selectable data-wl-filter="fulfilled">{t('filterFulfilled', lang)}</mdui-chip>
+      <mdui-chip selectable data-wl-filter="high">{t('filterHighPriority', lang)}</mdui-chip>
+    </div>
+
+    <div class="m3-bento-grid" id="wishlistGrid">
+      {items.map((item) => (
+        <mdui-card
+          variant="filled"
+          class={`m3-tile wishlist-item-card ${item.fulfilled ? 'is-fulfilled' : ''}`}
+          data-wl-item
+          data-fulfilled={String(item.fulfilled)}
+          data-priority={item.priority}
+        >
+          <div class="wishlist-top">
+            <h2 class="md3-headline-small">{item.title}</h2>
+            <span class={`priority-badge priority-${item.priority}`}>{priorityLabel(item.priority)}</span>
+          </div>
+          <p class="md3-body-large on-surface-variant" style="white-space: pre-line;">{item.description}</p>
+          <div class="wishlist-meta">
+            <div>
+              <span class="md3-title-medium">{item.price}</span>
+              <span class="md3-label-medium on-surface-variant" style="margin-left: 8px;">{item.added_date}</span>
+            </div>
+            <div class="card-actions">
+              {item.fulfilled && (
+                <mdui-chip icon="check" disabled>{t('fulfilledStatus', lang)}</mdui-chip>
+              )}
+              {item.link && item.link.startsWith('internal:') ? (
+                <mdui-button
+                  variant="filled"
+                  href={localePath(lang, item.link.slice('internal:'.length))}
+                  end-icon="arrow_forward"
+                >
+                  {item.link === 'internal:donate' ? t('donate', lang) : t('viewItem', lang)}
+                </mdui-button>
+              ) : item.link ? (
+                <mdui-button variant="tonal" href={item.link} target="_blank" rel="noreferrer" end-icon="open_in_new">
+                  {t('viewItem', lang)}
+                </mdui-button>
+              ) : null}
+            </div>
+          </div>
+        </mdui-card>
+      ))}
+    </div>
+
+    <p id="wishlistEmpty" class="md3-body-medium on-surface-variant" style="display: none; text-align: center; padding: 24px 0;">
+      {t('noItemsFound', lang)}
+    </p>
+  </section>
+
+  <script is:inline>
+    (function () {
+      function initWishlist() {
+        var filtersWrap = document.getElementById('wishlistFilters');
+        if (!filtersWrap || filtersWrap.dataset.hmBound) return;
+        filtersWrap.dataset.hmBound = '1';
+
+        var chips = Array.from(document.querySelectorAll('[data-wl-filter]'));
+        var cards = Array.from(document.querySelectorAll('[data-wl-item]'));
+        var emptyEl = document.getElementById('wishlistEmpty');
+
+        function applyFilter(filter) {
+          var visible = 0;
+          cards.forEach(function (card) {
+            var fulfilled = card.getAttribute('data-fulfilled') === 'true';
+            var priority = card.getAttribute('data-priority');
+            var show =
+              filter === 'all' ||
+              (filter === 'pending' && !fulfilled) ||
+              (filter === 'fulfilled' && fulfilled) ||
+              (filter === 'high' && priority === 'high' && !fulfilled);
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          if (emptyEl) emptyEl.style.display = visible === 0 ? 'block' : 'none';
+        }
+
+        chips.forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            var target = chip.getAttribute('data-wl-filter') || 'all';
+            chips.forEach(function (c) {
+              c.selected = c === chip;
+            });
+            applyFilter(target);
+          });
+        });
+      }
+
+      initWishlist();
+      if (!window.__hmWishlistBound) {
+        window.__hmWishlistBound = true;
+        document.addEventListener('astro:page-load', initWishlist);
+      }
+    })();
+  </script>
+</Layout>

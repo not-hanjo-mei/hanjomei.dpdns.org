@@ -1,0 +1,52 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { formatDate, langStaticPaths, localePath, pickLang, t, type Lang } from '../../../lib/i18n';
+import { getAllPosts } from '../../../lib/blog';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+const posts = getAllPosts();
+---
+
+<Layout lang={lang} pageTitle={t('blog', lang)} description={t('blogSubtitle', lang)} activeNav="blog" currentSubPath="blog">
+  <section class="m3-hero-panel m3-hero-compact">
+    <h1 class="md3-display-hero">{t('blog', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('blogSubtitle', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <div class="blog-stack">
+      {posts.map((post) => (
+        <mdui-card
+          variant="filled"
+          clickable
+          href={localePath(lang, `blog/${post.slug}`)}
+          class="m3-tile blog-entry-card"
+        >
+          <div class="blog-entry-layout">
+            <div class="blog-entry-text">
+              <div class="post-meta-row md3-label-medium">
+                <span>{formatDate(post.date, lang)}</span>
+                <span>·</span>
+                <span>{post.readMin} {t('minRead', lang)}</span>
+                {post.tags.map((tag) => (
+                  <span>#{tag}</span>
+                ))}
+              </div>
+              <h2 class="md3-headline-small m3-tile-title">{pickLang(post.title, lang)}</h2>
+              <p class="md3-body-large on-surface-variant">{pickLang(post.description, lang)}</p>
+            </div>
+            {post.image && (
+              <div class="blog-entry-thumb">
+                <img src={post.image} alt="" loading="lazy" />
+              </div>
+            )}
+          </div>
+        </mdui-card>
+      ))}
+    </div>
+  </section>
+</Layout>

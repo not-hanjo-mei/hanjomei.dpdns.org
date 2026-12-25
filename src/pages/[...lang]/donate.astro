@@ -1,0 +1,725 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langStaticPaths, t, type Lang } from '../../lib/i18n';
+import { XMR_DONATION, TAO_DONATION, ANONPAY_COINS } from '../../lib/data';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+
+const defaultFiatMap: Record<Lang, string> = {
+  'en-US': 'usd',
+  'ja-JP': 'jpy',
+  'ru-RU': 'rub',
+  'uk-UA': 'uah',
+  'zh-CN': 'cny',
+  'zh-TW': 'twd',
+};
+const defaultFiat = defaultFiatMap[lang] || 'usd';
+const defaultCoinAmount = '0.0002';
+
+const anonPayBaseParams = new URLSearchParams({
+  ticker_to: 'xmr',
+  network_to: 'Mainnet',
+  address: XMR_DONATION.address,
+  donation: 'True',
+  simple_mode: 'True',
+  direct: 'True',
+  remove_direct_pay: 'True',
+  name: XMR_DONATION.anonPayName,
+  description: XMR_DONATION.anonPayDescription,
+});
+const anonPayFallbackUrl = `https://trocador.app/anonpay/?${anonPayBaseParams.toString()}`;
+
+const donateConfig = {
+  lang,
+  defaultFiat,
+  address: XMR_DONATION.address,
+  name: XMR_DONATION.anonPayName,
+  description: XMR_DONATION.anonPayDescription,
+  coins: ANONPAY_COINS,
+  i18n: {
+    youSend: t('youSend', lang),
+    estReceive: t('estReceive', lang),
+    rateLoading: t('rateLoading', lang),
+    rateUnavailable: t('rateUnavailable', lang),
+    rateNote: t('rateNote', lang),
+    minSwapHint: t('minSwapHint', lang),
+    chooseOnTrocador: t('chooseOnTrocador', lang),
+  },
+};
+---
+
+<Layout lang={lang} pageTitle={t('donate', lang)} description={t('donateDesc', lang)} activeNav="donate" currentSubPath="donate">
+  <section class="m3-hero-panel m3-hero-compact">
+    <h1 class="md3-display-hero">{t('donateTitle', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('donateDesc', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <div class="m3-bento-grid">
+      <!-- Monero (XMR) Direct -->
+      <mdui-card variant="filled" class="m3-tile">
+        <h2 class="md3-headline-small">{t('monero', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('sendMonero', lang)}</p>
+        <div class="xmr-spot-pill" id="xmrSpotPill" hidden>
+          <mdui-icon name="show_chart" style="font-size: 15px;"></mdui-icon>
+          <span id="xmrSpotText"></span>
+        </div>
+        <div class="mono-address">{XMR_DONATION.address}</div>
+        <div class="card-actions">
+          <mdui-button
+            variant="filled"
+            icon="content_copy"
+            data-copy-text={XMR_DONATION.address}
+            data-copy-msg={t('copied', lang)}
+          >
+            {t('copyAddress', lang)}
+          </mdui-button>
+          <mdui-button
+            variant="tonal"
+            icon="qr_code"
+            data-qr-src={XMR_DONATION.qr}
+            data-qr-title={t('monero', lang)}
+          >
+            {t('showQr', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+
+      <!-- Bittensor (TAO) Direct -->
+      <mdui-card variant="filled" class="m3-tile">
+        <h2 class="md3-headline-small">{t('bittensor', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('sendBittensor', lang)}</p>
+        <div class="xmr-spot-pill" id="taoSpotPill" hidden>
+          <mdui-icon name="show_chart" style="font-size: 15px;"></mdui-icon>
+          <span id="taoSpotText"></span>
+        </div>
+        <div class="mono-address">{TAO_DONATION.address}</div>
+        <div class="card-actions">
+          <mdui-button
+            variant="filled"
+            icon="content_copy"
+            data-copy-text={TAO_DONATION.address}
+            data-copy-msg={t('copied', lang)}
+          >
+            {t('copyAddress', lang)}
+          </mdui-button>
+          <mdui-button
+            variant="tonal"
+            icon="qr_code"
+            data-qr-src={TAO_DONATION.qr}
+            data-qr-title={t('bittensor', lang)}
+          >
+            {t('showQr', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+
+      <!-- Other Crypto via Trocador AnonPay (interactive native MD3 builder + live rates) -->
+      <mdui-card variant="filled" class="m3-tile m3-span-2 anonpay-card">
+        <h2 class="md3-headline-small">{t('anonpayTitle', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('anonpayDesc', lang)}</p>
+
+        <div class="anonpay-form" id="anonPayForm" data-donate-config={JSON.stringify(donateConfig)}>
+          <div class="anonpay-inputs-grid">
+            <!-- Coin + Network Selector -->
+            <mdui-select id="anonCoinSelect" variant="outlined" label={t('payWith', lang)} value="btc-mainnet">
+              {ANONPAY_COINS.map((c) => (
+                <mdui-menu-item value={c.id}>{c.label}</mdui-menu-item>
+              ))}
+              <mdui-menu-item value="other">{t('otherCoins', lang)}</mdui-menu-item>
+            </mdui-select>
+
+            <!-- Amount + Unit (Fiat or Selected Coin) -->
+            <div class="anonpay-amount-row" id="anonAmountRow">
+              <mdui-text-field
+                id="anonAmountInput"
+                variant="outlined"
+                type="text"
+                inputmode="decimal"
+                label={t('amountLabel', lang)}
+                value={defaultCoinAmount}
+              ></mdui-text-field>
+
+              <mdui-select id="anonUnitSelect" variant="outlined" label={t('unitLabel', lang)} value="coin">
+                <mdui-menu-item id="anonCoinUnitItem" value="coin">BTC</mdui-menu-item>
+                <mdui-menu-item value="usd">USD</mdui-menu-item>
+                <mdui-menu-item value="jpy">JPY</mdui-menu-item>
+                <mdui-menu-item value="rub">RUB</mdui-menu-item>
+                <mdui-menu-item value="uah">UAH</mdui-menu-item>
+                <mdui-menu-item value="cny">CNY</mdui-menu-item>
+                <mdui-menu-item value="twd">TWD</mdui-menu-item>
+                <mdui-menu-item value="eur">EUR</mdui-menu-item>
+              </mdui-select>
+            </div>
+          </div>
+
+          <!-- Quick Preset Chips -->
+          <div class="anonpay-presets" id="anonPresets"></div>
+
+          <!-- Live Conversion & Spot Price Panel -->
+          <div class="anonpay-rate-box" id="anonRateBox">
+            <div class="anonpay-conversion" id="anonConversionRow">
+              <div class="anonpay-conv-col">
+                <span class="md3-label-medium on-surface-variant">{t('youSend', lang)}</span>
+                <span class="anonpay-conv-val" id="anonSendPreview">—</span>
+                <span class="anonpay-spot-text" id="anonSendSub"></span>
+              </div>
+              <mdui-icon name="arrow_forward" class="anonpay-conv-arrow"></mdui-icon>
+              <div class="anonpay-conv-col is-end">
+                <span class="md3-label-medium on-surface-variant">{t('estReceive', lang)}</span>
+                <span class="anonpay-conv-val" id="anonReceivePreview">—</span>
+                <span class="anonpay-spot-text" id="anonReceiveSub"></span>
+              </div>
+            </div>
+
+            <div class="anonpay-min-hint" id="anonMinHint" hidden>
+              <mdui-icon name="info" style="font-size: 16px;"></mdui-icon>
+              <span>{t('minSwapHint', lang)}</span>
+            </div>
+
+            <div class="anonpay-spot-row">
+              <span class="anonpay-spot-text" id="anonSpotLine">{t('rateLoading', lang)}</span>
+              <mdui-button-icon
+                id="anonRefreshBtn"
+                icon="refresh"
+                aria-label={t('refreshRates', lang)}
+                title={t('refreshRates', lang)}
+                style="width: 32px; height: 32px; --mdui-comp-icon-button-icon-size: 18px;"
+              ></mdui-button-icon>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <mdui-button
+            id="anonPayBtn"
+            variant="filled"
+            href={anonPayFallbackUrl}
+            target="_blank"
+            rel="noreferrer"
+            icon="currency_exchange"
+            end-icon="open_in_new"
+          >
+            {t('anonpayButton', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+    </div>
+  </section>
+
+  <mdui-dialog id="qrDialog" close-on-esc close-on-overlay-click>
+    <div style="display: flex; justify-content: center; padding: 8px 0;">
+      <img
+        id="qrDialogImg"
+        src=""
+        alt="Crypto QR Code"
+        style="max-width: 280px; width: 100%; background: #ffffff; padding: 12px; border-radius: 16px;"
+      />
+    </div>
+    <mdui-button slot="action" id="qrDialogClose" variant="text">{t('close', lang)}</mdui-button>
+  </mdui-dialog>
+
+  <script is:inline>
+    (function () {
+      function initDonatePage() {
+        var formEl = document.getElementById('anonPayForm');
+        if (!formEl || formEl.dataset.hmBound) return;
+        formEl.dataset.hmBound = '1';
+
+        var donateConfig;
+        try {
+          donateConfig = JSON.parse(formEl.getAttribute('data-donate-config') || '{}');
+        } catch (_) {
+          return;
+        }
+        if (!donateConfig || !donateConfig.coins) return;
+
+        // --- QR Dialog ---
+        var dialog = document.getElementById('qrDialog');
+        var img = document.getElementById('qrDialogImg');
+        var closeBtn = document.getElementById('qrDialogClose');
+
+        document.querySelectorAll('[data-qr-src]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!dialog || !img) return;
+            dialog.headline = btn.getAttribute('data-qr-title') || 'QR Code';
+            img.src = btn.getAttribute('data-qr-src') || '';
+            dialog.open = true;
+          });
+        });
+
+        if (closeBtn && dialog) {
+          closeBtn.addEventListener('click', function () {
+            dialog.open = false;
+          });
+        }
+
+      // --- Trocador AnonPay Interactive Builder + Live Prices ---
+      var CACHE_KEY = 'hm-crypto-prices-v3';
+      var CACHE_TTL_MS = 90000;
+      var FIAT_META = {
+        usd: { code: 'USD', symbol: '$', zeroDec: false, presets: [5, 10, 25, 50] },
+        jpy: { code: 'JPY', symbol: '¥', zeroDec: true, presets: [500, 1500, 3000, 5000] },
+        rub: { code: 'RUB', symbol: '₽', zeroDec: true, presets: [500, 1000, 2500, 5000] },
+        uah: { code: 'UAH', symbol: '₴', zeroDec: true, presets: [200, 500, 1000, 2000] },
+        cny: { code: 'CNY', symbol: '¥', zeroDec: false, presets: [30, 50, 100, 200] },
+        twd: { code: 'TWD', symbol: 'NT$', zeroDec: true, presets: [150, 300, 750, 1500] },
+        eur: { code: 'EUR', symbol: '€', zeroDec: false, presets: [5, 10, 25, 50] },
+      };
+      var FIAT_KEYS = Object.keys(FIAT_META);
+
+      var coinSelect = document.getElementById('anonCoinSelect');
+      var amountRow = document.getElementById('anonAmountRow');
+      var amountInput = document.getElementById('anonAmountInput');
+      var unitSelect = document.getElementById('anonUnitSelect');
+      var coinUnitItem = document.getElementById('anonCoinUnitItem');
+      var presetsWrap = document.getElementById('anonPresets');
+      var conversionRow = document.getElementById('anonConversionRow');
+      var sendPreview = document.getElementById('anonSendPreview');
+      var sendSub = document.getElementById('anonSendSub');
+      var receivePreview = document.getElementById('anonReceivePreview');
+      var receiveSub = document.getElementById('anonReceiveSub');
+      var minHint = document.getElementById('anonMinHint');
+      var spotLine = document.getElementById('anonSpotLine');
+      var refreshBtn = document.getElementById('anonRefreshBtn');
+      var anonBtn = document.getElementById('anonPayBtn');
+      var xmrSpotPill = document.getElementById('xmrSpotPill');
+      var xmrSpotText = document.getElementById('xmrSpotText');
+      var taoSpotPill = document.getElementById('taoSpotPill');
+      var taoSpotText = document.getElementById('taoSpotText');
+
+      if (!coinSelect || !amountInput || !unitSelect || !anonBtn) return;
+
+      var coinsById = {};
+      donateConfig.coins.forEach(function (c) { coinsById[c.id] = c; });
+
+      var prices = null; // { monero: { usd, jpy, rub, uah, cny, twd, eur }, bitcoin: { ... }, ... }
+      var rateError = false;
+      var lastFiat = donateConfig.defaultFiat || 'usd';
+      var prevUnit = 'coin';
+      var prevCoin = donateConfig.coins[0];
+
+      function readFieldValue(el, fallback) {
+        if (!el) return fallback;
+        if (el.value !== undefined) return String(el.value);
+        var attr = el.getAttribute('value');
+        return attr !== null ? attr : fallback;
+      }
+
+      function getSelectedCoin() {
+        var val = readFieldValue(coinSelect, 'btc-mainnet') || 'btc-mainnet';
+        if (val === 'other') return null;
+        return coinsById[val] || donateConfig.coins[0];
+      }
+
+      function getUnit() {
+        return readFieldValue(unitSelect, 'coin') || 'coin';
+      }
+
+      function getActiveFiat() {
+        var u = getUnit();
+        return FIAT_META[u] ? u : lastFiat;
+      }
+
+      function formatFiat(val, fiatKey) {
+        if (!Number.isFinite(val)) return '—';
+        var meta = FIAT_META[fiatKey] || FIAT_META.usd;
+        var maxFrac = meta.zeroDec && val >= 10 ? 0 : val < 1 ? 4 : 2;
+        try {
+          return new Intl.NumberFormat(donateConfig.lang || 'en-US', {
+            style: 'currency',
+            currency: meta.code,
+            maximumFractionDigits: maxFrac,
+          }).format(val);
+        } catch (_) {
+          return meta.symbol + val.toFixed(maxFrac);
+        }
+      }
+
+      function formatCrypto(val, decimals) {
+        if (!Number.isFinite(val) || val <= 0) return '0';
+        var d = decimals;
+        if (val < 0.001) d = Math.max(d, 6);
+        else if (val < 0.1) d = Math.max(d, 5);
+        else if (val >= 100) d = Math.min(d, 2);
+        var fixed = val.toFixed(d);
+        return fixed.replace(/\.?0+$/, '');
+      }
+
+      function formatParamAmount(val, decimals) {
+        if (!Number.isFinite(val) || val <= 0) return '';
+        var d = val < 0.001 ? Math.max(decimals, 6) : Math.max(decimals, 4);
+        if (decimals <= 2 && val >= 1) d = 2;
+        return val.toFixed(d).replace(/\.?0+$/, '');
+      }
+
+      function cssVarToHex(varName, alphaSuffix) {
+        var raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        var parts = raw.split(/[\s,]+/).map(Number).filter(function (n) { return !Number.isNaN(n); });
+        if (parts.length < 3) return '';
+        var hex = parts.slice(0, 3).map(function (n) {
+          return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+        }).join('');
+        return alphaSuffix ? hex + alphaSuffix : hex;
+      }
+
+      function renderPresets() {
+        if (!presetsWrap) return;
+        var coin = getSelectedCoin();
+        if (!coin) {
+          presetsWrap.innerHTML = '';
+          presetsWrap.hidden = true;
+          return;
+        }
+        presetsWrap.hidden = false;
+        var fiatKey = getActiveFiat();
+        var meta = FIAT_META[fiatKey] || FIAT_META.usd;
+        presetsWrap.innerHTML = '';
+        meta.presets.forEach(function (val) {
+          var chip = document.createElement('mdui-chip');
+          chip.setAttribute('variant', 'assist');
+          chip.textContent = meta.symbol + val.toLocaleString(donateConfig.lang || 'en-US');
+          chip.addEventListener('click', function () {
+            var u = getUnit();
+            if (u === 'coin') {
+              var p = prices && prices[coin.cgId] && prices[coin.cgId][fiatKey];
+              if (p && p > 0) {
+                amountInput.value = formatParamAmount(val / p, coin.decimals);
+              }
+            } else {
+              amountInput.value = String(val);
+            }
+            updateUI();
+          });
+          presetsWrap.appendChild(chip);
+        });
+      }
+
+      function updateCoinUnitLabel() {
+        var coin = getSelectedCoin();
+        if (!coinUnitItem) return;
+        coinUnitItem.textContent = coin ? coin.ticker.toUpperCase() : 'COIN';
+        if (unitSelect && typeof unitSelect.requestUpdate === 'function') {
+          unitSelect.requestUpdate();
+        }
+      }
+
+      function updateTrocadorLink(coin, sendCoinAmt) {
+        var params = new URLSearchParams({
+          ticker_to: 'xmr',
+          network_to: 'Mainnet',
+          address: donateConfig.address,
+          donation: 'True',
+          simple_mode: 'True',
+          direct: 'True',
+          remove_direct_pay: 'True',
+          name: donateConfig.name,
+          description: donateConfig.description,
+        });
+
+        if (coin) {
+          params.set('ticker_from', coin.ticker);
+          params.set('network_from', coin.network);
+          if (Number.isFinite(sendCoinAmt) && sendCoinAmt > 0) {
+            var formatted = formatParamAmount(sendCoinAmt, coin.decimals);
+            if (formatted) params.set('amount', formatted);
+          }
+        }
+
+        var bg = cssVarToHex('--mdui-color-surface', 'ff');
+        var btnBg = cssVarToHex('--mdui-color-primary', '');
+        var txtCol = cssVarToHex('--mdui-color-on-primary', '');
+        if (bg) params.set('bgcolor', bg);
+        if (btnBg) params.set('buttonbgcolor', btnBg);
+        if (txtCol) params.set('textcolor', txtCol);
+
+        anonBtn.setAttribute('href', 'https://trocador.app/anonpay/?' + params.toString());
+      }
+
+      function updateUI() {
+        var coin = getSelectedCoin();
+        var unit = getUnit();
+        var fiatKey = getActiveFiat();
+
+        // Update XMR & TAO spot pills on the direct cards
+        var xmrFiat = prices && prices.monero && prices.monero[fiatKey];
+        if (xmrSpotPill && xmrSpotText) {
+          if (xmrFiat && xmrFiat > 0) {
+            xmrSpotText.textContent = '1 XMR ≈ ' + formatFiat(xmrFiat, fiatKey);
+            xmrSpotPill.hidden = false;
+          } else {
+            xmrSpotPill.hidden = true;
+          }
+        }
+        var taoFiat = prices && prices.bittensor && prices.bittensor[fiatKey];
+        if (taoSpotPill && taoSpotText) {
+          if (taoFiat && taoFiat > 0) {
+            taoSpotText.textContent = '1 TAO ≈ ' + formatFiat(taoFiat, fiatKey);
+            taoSpotPill.hidden = false;
+          } else {
+            taoSpotPill.hidden = true;
+          }
+        }
+
+        // "Other (1,000+ coins)" mode
+        if (!coin) {
+          if (amountRow) amountRow.hidden = true;
+          if (presetsWrap) presetsWrap.hidden = true;
+          if (conversionRow) conversionRow.hidden = true;
+          if (minHint) minHint.hidden = true;
+          if (spotLine) {
+            spotLine.textContent = xmrFiat
+              ? donateConfig.i18n.chooseOnTrocador + ' · 1 XMR ≈ ' + formatFiat(xmrFiat, fiatKey)
+              : donateConfig.i18n.chooseOnTrocador;
+          }
+          updateTrocadorLink(null, NaN);
+          return;
+        }
+
+        if (amountRow) amountRow.hidden = false;
+        if (presetsWrap) presetsWrap.hidden = false;
+        if (conversionRow) conversionRow.hidden = false;
+
+        var rawVal = parseFloat(readFieldValue(amountInput, '').replace(',', '.'));
+        var validAmt = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
+
+        var coinRates = prices && prices[coin.cgId];
+        var coinFiatPrice = coinRates && coinRates[fiatKey];
+        var coinUsdPrice = coinRates && coinRates.usd;
+        var xmrUsdPrice = prices && prices.monero && prices.monero.usd;
+
+        var sendCoinAmt = NaN;
+        var fiatValue = NaN;
+        var usdValue = NaN;
+        var estXmr = NaN;
+
+        if (validAmt > 0) {
+          if (unit === 'coin') {
+            sendCoinAmt = validAmt;
+            if (coinFiatPrice) fiatValue = validAmt * coinFiatPrice;
+            if (coinUsdPrice) usdValue = validAmt * coinUsdPrice;
+          } else {
+            fiatValue = validAmt;
+            if (coinFiatPrice && coinFiatPrice > 0) {
+              sendCoinAmt = validAmt / coinFiatPrice;
+              if (coinUsdPrice) usdValue = sendCoinAmt * coinUsdPrice;
+            }
+          }
+          if (Number.isFinite(usdValue) && xmrUsdPrice && xmrUsdPrice > 0) {
+            estXmr = usdValue / xmrUsdPrice;
+          } else if (Number.isFinite(fiatValue) && xmrFiat && xmrFiat > 0) {
+            estXmr = fiatValue / xmrFiat;
+          }
+        }
+
+        var tickerUpper = coin.ticker.toUpperCase();
+        if (sendPreview) {
+          if (Number.isFinite(sendCoinAmt) && sendCoinAmt > 0) {
+            sendPreview.textContent = formatCrypto(sendCoinAmt, coin.decimals) + ' ' + tickerUpper;
+          } else if (validAmt > 0 && unit !== 'coin') {
+            sendPreview.textContent = formatFiat(validAmt, fiatKey);
+          } else {
+            sendPreview.textContent = '0 ' + tickerUpper;
+          }
+        }
+        if (sendSub) {
+          if (Number.isFinite(fiatValue) && fiatValue > 0 && unit === 'coin') {
+            sendSub.textContent = '≈ ' + formatFiat(fiatValue, fiatKey);
+          } else if (Number.isFinite(fiatValue) && fiatValue > 0) {
+            sendSub.textContent = formatFiat(fiatValue, fiatKey) + ' · ' + coin.network;
+          } else {
+            sendSub.textContent = coin.network;
+          }
+        }
+
+        if (receivePreview) {
+          receivePreview.textContent = Number.isFinite(estXmr) && estXmr > 0
+            ? '≈ ' + formatCrypto(estXmr, 4) + ' XMR'
+            : '— XMR';
+        }
+        if (receiveSub) {
+          receiveSub.textContent = donateConfig.i18n.rateNote;
+        }
+
+        if (minHint) {
+          minHint.hidden = !(Number.isFinite(usdValue) && usdValue > 0 && usdValue < 3.5);
+        }
+
+        if (spotLine) {
+          if (coinFiatPrice && xmrFiat) {
+            spotLine.textContent =
+              '1 ' + tickerUpper + ' ≈ ' + formatFiat(coinFiatPrice, fiatKey) +
+              ' · 1 XMR ≈ ' + formatFiat(xmrFiat, fiatKey);
+          } else if (coinFiatPrice) {
+            spotLine.textContent = '1 ' + tickerUpper + ' ≈ ' + formatFiat(coinFiatPrice, fiatKey);
+          } else if (rateError) {
+            spotLine.textContent = donateConfig.i18n.rateUnavailable;
+          } else {
+            spotLine.textContent = donateConfig.i18n.rateLoading;
+          }
+        }
+
+        updateTrocadorLink(coin, sendCoinAmt);
+      }
+
+      async function fetchPrices(forceRefresh) {
+        if (!forceRefresh) {
+          try {
+            var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+            if (cached && cached.ts && Date.now() - cached.ts < CACHE_TTL_MS && cached.data) {
+              prices = cached.data;
+              rateError = false;
+              updateUI();
+              return;
+            }
+          } catch (_) { /* ignore */ }
+        }
+
+        if (refreshBtn) refreshBtn.loading = true;
+        rateError = false;
+
+        var uniqueCgIds = ['monero', 'bittensor'];
+        donateConfig.coins.forEach(function (c) {
+          if (uniqueCgIds.indexOf(c.cgId) === -1) uniqueCgIds.push(c.cgId);
+        });
+
+        try {
+          var cgUrl =
+            'https://api.coingecko.com/api/v3/simple/price?ids=' +
+            encodeURIComponent(uniqueCgIds.join(',')) +
+            '&vs_currencies=' + FIAT_KEYS.join(',');
+          var res = await fetch(cgUrl, { cache: 'no-store' });
+          if (!res.ok) throw new Error('CoinGecko HTTP ' + res.status);
+          var data = await res.json();
+          if (!data || !data.bitcoin) throw new Error('Empty CoinGecko payload');
+          prices = data;
+          try {
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: prices }));
+          } catch (_) { /* ignore */ }
+        } catch (_) {
+          // Fallback to Coinbase public exchange rates (CORS-enabled)
+          try {
+            var cbRes = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=USD', { cache: 'no-store' });
+            if (!cbRes.ok) throw new Error('Coinbase HTTP ' + cbRes.status);
+            var cbJson = await cbRes.json();
+            var rates = cbJson && cbJson.data && cbJson.data.rates;
+            if (!rates) throw new Error('Empty Coinbase payload');
+            var fiatPerUsd = {};
+            FIAT_KEYS.forEach(function (k) {
+              var code = FIAT_META[k].code;
+              fiatPerUsd[k] = parseFloat(rates[code]) || 1;
+            });
+            var mapped = {};
+            var allEntries = donateConfig.coins.concat([{ cgId: 'bittensor', cbSymbol: 'TAO' }]);
+            allEntries.forEach(function (c) {
+              var perUsd = parseFloat(rates[c.cbSymbol]);
+              if (perUsd && perUsd > 0) {
+                var usd = 1 / perUsd;
+                var obj = {};
+                FIAT_KEYS.forEach(function (k) { obj[k] = usd * fiatPerUsd[k]; });
+                mapped[c.cgId] = obj;
+              }
+            });
+            prices = mapped;
+          } catch (__) {
+            rateError = true;
+          }
+        } finally {
+          if (refreshBtn) refreshBtn.loading = false;
+          updateUI();
+        }
+      }
+
+      // --- Event Wiring ---
+      coinSelect.addEventListener('change', function () {
+        var nextCoin = getSelectedCoin();
+        // When in coin unit mode, preserve the approximate USD value across coin switches
+        if (getUnit() === 'coin' && prevCoin && nextCoin && prevCoin.cgId !== nextCoin.cgId && prices) {
+          var rawVal = parseFloat(readFieldValue(amountInput, '').replace(',', '.'));
+          var prevUsd = prices[prevCoin.cgId] && prices[prevCoin.cgId].usd;
+          var nextUsd = prices[nextCoin.cgId] && prices[nextCoin.cgId].usd;
+          if (Number.isFinite(rawVal) && rawVal > 0 && prevUsd && nextUsd && nextUsd > 0) {
+            amountInput.value = formatParamAmount((rawVal * prevUsd) / nextUsd, nextCoin.decimals);
+          }
+        }
+        if (nextCoin) prevCoin = nextCoin;
+        updateCoinUnitLabel();
+        renderPresets();
+        updateUI();
+      });
+
+      amountInput.addEventListener('input', updateUI);
+      amountInput.addEventListener('change', updateUI);
+
+      unitSelect.addEventListener('change', function () {
+        var nextUnit = getUnit();
+        var coin = getSelectedCoin();
+        var rawVal = parseFloat(readFieldValue(amountInput, '').replace(',', '.'));
+
+        // Smoothly convert current input value when switching units
+        if (coin && prices && prices[coin.cgId] && Number.isFinite(rawVal) && rawVal > 0 && prevUnit !== nextUnit) {
+          var coinRates = prices[coin.cgId];
+          var usdVal = NaN;
+          if (prevUnit === 'coin' && coinRates.usd) {
+            usdVal = rawVal * coinRates.usd;
+          } else if (FIAT_META[prevUnit] && coinRates[prevUnit] && coinRates.usd) {
+            usdVal = (rawVal / coinRates[prevUnit]) * coinRates.usd;
+          }
+          if (Number.isFinite(usdVal) && usdVal > 0) {
+            if (nextUnit === 'coin' && coinRates.usd) {
+              amountInput.value = formatParamAmount(usdVal / coinRates.usd, coin.decimals);
+            } else if (FIAT_META[nextUnit] && coinRates[nextUnit] && coinRates.usd) {
+              var convertedFiat = (usdVal / coinRates.usd) * coinRates[nextUnit];
+              amountInput.value = FIAT_META[nextUnit].zeroDec
+                ? String(Math.round(convertedFiat))
+                : convertedFiat.toFixed(2).replace(/\.?0+$/, '');
+            }
+          }
+        }
+
+        if (FIAT_META[nextUnit]) lastFiat = nextUnit;
+        prevUnit = nextUnit;
+        renderPresets();
+        updateUI();
+      });
+
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', function () {
+          fetchPrices(true);
+        });
+      }
+
+      // Resync Material You theme colors right before opening Trocador
+      ['pointerenter', 'focus', 'click'].forEach(function (ev) {
+        anonBtn.addEventListener(ev, updateUI);
+      });
+
+      // Initialize (and re-sync once MDUI web components finish upgrading)
+      updateCoinUnitLabel();
+      renderPresets();
+      updateUI();
+      fetchPrices(false);
+      if (window.customElements && window.customElements.whenDefined) {
+        Promise.all([
+          window.customElements.whenDefined('mdui-select'),
+          window.customElements.whenDefined('mdui-text-field'),
+        ]).then(function () {
+          if (!document.body.contains(formEl)) return;
+          updateCoinUnitLabel();
+          updateUI();
+        });
+      }
+      }
+
+      initDonatePage();
+      if (!window.__hmDonateBound) {
+        window.__hmDonateBound = true;
+        document.addEventListener('astro:page-load', initDonatePage);
+      }
+    })();
+  </script>
+</Layout>

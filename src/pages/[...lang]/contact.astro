@@ -1,0 +1,24 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SocialLinks from '../../components/SocialLinks.astro';
+import { langStaticPaths, t, type Lang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+---
+
+<Layout lang={lang} pageTitle={t('contact', lang)} description={t('contactDesc', lang)} activeNav="contact" currentSubPath="contact">
+  <section class="m3-hero-panel m3-hero-compact">
+    <h1 class="md3-display-hero">{t('getInTouch', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('contactDesc', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <mdui-card variant="filled" class="m3-tile">
+      <SocialLinks lang={lang} />
+    </mdui-card>
+  </section>
+</Layout>

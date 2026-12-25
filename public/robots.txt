@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hanjomei.dpdns.org/sitemap-index.xml

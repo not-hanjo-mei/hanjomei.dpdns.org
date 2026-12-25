@@ -1,0 +1,22 @@
+{
+  "title": {
+    "en-US": "Huston, are we losing connection?",
+    "zh-CN": "休斯顿，我们失去联系了吗？",
+    "zh-TW": "Huston，我們失去了連結嗎？",
+    "ja-JP": "ヒューストン、私たちは接続を失っていますか？",
+    "ru-RU": "Хьюстон, мы теряем связь?",
+    "uk-UA": "Х'юстон, ми втрачаємо зв'язок?"
+  },
+  "description": {
+    "en-US": "An exploration of the logic of change and the interconnectedness of phenomena.",
+    "zh-CN": "关于变化逻辑和现象之间内在联系的探讨。",
+    "zh-TW": "關於變化邏輯和現象之間內在聯繫的探討。",
+    "ja-JP": "変化の論理と現象の相互関連性についての探求。",
+    "ru-RU": "Исследование логики изменений и взаимосвязанности явлений.",
+    "uk-UA": "Дослідження логіки змін і взаємозв'язку явищ."
+  },
+  "date": "2025-12-28",
+  "tags": [
+    "thoughts"
+  ]
+}

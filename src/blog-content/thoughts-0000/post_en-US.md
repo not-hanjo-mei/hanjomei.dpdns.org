@@ -1,0 +1,3 @@
+# Livestreams, Gifts, and Friendship.
+
+Pressuring for gifts on livestreams, even from "friends," is less a request and more like… begging. It feels like being valued as a deposit machine, not a person. And let's be clear, I'm not a deposit machine for anyone's livestream. Friendship is about more than just gifts; it's about mutual respect and genuine connection. Consider your actions before you act. Just a thought, probably missed by some. 

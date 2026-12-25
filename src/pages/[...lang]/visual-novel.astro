@@ -1,0 +1,46 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langStaticPaths, localePath, t, type Lang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return langStaticPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+---
+
+<Layout lang={lang} pageTitle={t('visualNovel', lang)} description={t('vnDesc', lang)} ogImage="/images/art/vn-rooftop.webp" activeNav="projects" currentSubPath="visual-novel">
+  <section class="m3-hero-panel m3-hero-compact m3-has-bg">
+    <div class="m3-card-bg" style="background-image: url('/images/art/vn-rooftop.webp');" aria-hidden="true"></div>
+    <h1 class="md3-display-hero">{t('visualNovel', lang)}</h1>
+    <p class="md3-title-large on-surface-variant" style="font-weight: 400;">{t('vnDesc', lang)}</p>
+  </section>
+
+  <section class="m3-inset">
+    <div class="m3-bento-grid">
+      <mdui-card variant="filled" class="m3-tile m3-has-bg">
+        <div class="m3-card-bg" style="background-image: url('/images/art/vn-lab.webp');" aria-hidden="true"></div>
+        <h2 class="md3-headline-small">{t('vnDemoTitle', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">{t('vnDemoDesc', lang)}</p>
+        <div class="card-actions">
+          <mdui-button variant="filled" href="/visual_novel/demo/" target="_blank" end-icon="send">
+            {t('launch', lang)}
+          </mdui-button>
+          <mdui-button variant="tonal" href="https://demo.hanjomei.dpdns.org/" target="_blank" rel="noreferrer" end-icon="open_in_new">
+            {t('mirrorVercel', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+
+      <mdui-card variant="filled" class="m3-tile">
+        <h2 class="md3-headline-small">{t('readStory', lang)}</h2>
+        <p class="md3-body-large on-surface-variant">The Fifty Yen Guide</p>
+        <div class="card-actions">
+          <mdui-button variant="tonal" href={localePath(lang, 'blog/the-fifty-yen-guide')} end-icon="menu_book">
+            {t('blog', lang)}
+          </mdui-button>
+        </div>
+      </mdui-card>
+    </div>
+  </section>
+</Layout>
