@@ -586,7 +586,7 @@ img {
 
 @media (max-width: 839.98px) {
   :root {
-    --m3-pane-pad: 24px;
+    --m3-pane-pad: 20px;
     --m3-card-radius: 20px;
     --m3-pane-radius: calc(var(--m3-card-radius) + var(--m3-pane-pad));
   }
@@ -609,8 +609,8 @@ img {
   .shell-topbar {
     position: sticky;
     top: 0;
-    padding-left: 12px;
-    padding-right: 24px;
+    padding-left: 10px;
+    padding-right: 20px;
   }
   .topbar-leading {
     width: auto;
